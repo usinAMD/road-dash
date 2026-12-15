@@ -308,9 +308,9 @@ export default function App() {
             type="button"
             className={`hud-btn ${hud.immortal ? 'immortal-on' : ''}`}
             onClick={handleToggleImmortal}
-            title="Toggle Temporary Immortality (I)"
+            title="Toggle Obstacle Collisions (I)"
           >
-            Immortal: {hud.immortal ? 'ON' : 'OFF'}
+            Collision: {hud.immortal ? 'OFF' : 'ON'}
           </button>
           {hud.phase === 'playing' && (
             <button
@@ -369,8 +369,8 @@ export default function App() {
             <p className="panel-desc">
               Sprint through three-lane metro traffic with articulated physics,
               custom GLSL lighting &amp; shaders, Hoverboards, Magnet, Jetpack,
-              2x Multiplier, and 4D Chrono-Shift. Temporary Immortality starts
-              ON so you can inspect every mechanic freely.
+              2x Multiplier, and 4D Chrono-Shift. Obstacle collisions start OFF
+              for testing (press I anytime to turn collisions ON).
             </p>
             <div className="btn-row">
               <button type="button" className="btn-primary" onClick={startOrRestart}>
@@ -398,7 +398,7 @@ export default function App() {
                 <kbd>Shift / E</kbd>
               </div>
               <div className="key-item">
-                <span>Immortal Mode</span>
+                <span>Collision Toggle</span>
                 <kbd>I</kbd>
               </div>
               <div className="key-item">

@@ -647,14 +647,14 @@ export function stepWorld(world: WorldState, rawDt: number): void {
     }
   }
 
-  // Collisions (skip while flying high on jetpack)
+  // Collisions (skip while flying high on jetpack or when collisions are off)
   const playerHeight = p.rolling ? PLAYER_ROLL_HEIGHT : PLAYER_HEIGHT;
   const pTop = p.y + playerHeight;
   const pBot = p.y;
   const pLeft = p.x - PLAYER_HALF_W;
   const pRight = p.x + PLAYER_HALF_W;
 
-  if (world.jetpackTimer <= 0) {
+  if (world.jetpackTimer <= 0 && !world.immortal) {
     for (const obs of world.obstacles) {
       if (obs.z > 2 || obs.z + obs.length < -1.2) continue;
 
