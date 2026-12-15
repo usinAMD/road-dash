@@ -1,13 +1,14 @@
 # Road Dash
 
-An original three-lane 3D/4D expressway endless runner built with **React**, **TypeScript**, **Vite**, and **Three.js (WebGL)**.
+An original three-lane 3D/4D metro expressway endless runner built with **React**, **TypeScript**, **Vite**, and **Three.js (WebGL)**.
 
 ## Features
-- **Real-Time 3D WebGL Expressway**: Procedural damp asphalt & roughness maps, dynamic shadows, atmospheric fog, illuminated streetlamps, high-rise glass towers, and ambient outer-lane traffic streaks.
-- **3D & 4D Camera Perspectives (`V`)**: Switch on the fly between **3D Chase**, **Low Apex**, and **4D Skew** angled views.
-- **4D Chrono-Shift (`Shift` / `E`)**: Spend energy recharged by pickups to dilate world time (`0.42x`) with widened FOV while keeping lane changes crisp.
-- **Core Runner Mechanics**: Three-lane switching (`A`/`D` or `Left`/`Right`), buffered jumping (`W`/`Up`/`Space`), fast-fall & tucked rolling (`S`/`Down`), walkable transit rig roofs via steel ramps, road barriers, overhead gantries, and touch swipe support.
-- **Telemetry HUD**: Non-cartoonish glassmorphic telemetry (`Score`, `Dist`, `Credits`, `km/h`, `Best`), pause/resume (`P`/`Esc`), and crash debrief.
+- **Custom GLSL Shaders & Lighting**: Atmospheric sunset-twilight sky dome shader, Fresnel shield aura shader, volumetric headlight beam cones, `2048x2048` soft shadows, and damp asphalt reflections.
+- **Articulated 3D Runner & Subway Trains**: Hip/knee/elbow-jointed runner with sprint, jump, roll, surf-stance **Hoverboard (`B`)**, and **Jetpack** thrusters; multi-part metro trains with destination marquees, cowcatchers, doors, lit windows, and loading ramps.
+- **Power-Ups & Beveled Coins**: **Coin Magnet**, **Jetpack** (aerial coin lanes), **2x Score Multiplier**, and **Hoverboard** crash shield.
+- **3D/4D Camera & Chrono-Shift**: Cycle **3D Chase**, **Low Apex**, and **4D Skew** (`V`), or trigger **4D Chrono-Shift** (`Shift` / `E`) for bullet-time dodging.
+- **Temporary Immortality (`I`)**: Defaults to `ON` for inspecting all mechanics with shield feedback; toggle `OFF` anytime for standard crash/game-over rules.
+- **Synthesized Web Audio (`M` to mute)** & sleek dark-glass telemetry HUD.
 
 ## Run Locally
 ```bash

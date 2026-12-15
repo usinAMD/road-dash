@@ -11,11 +11,13 @@ export type ObstacleKind =
   | 'train_moving'
   | 'train_ramp';
 
+export type PowerUpKind = 'magnet' | 'jetpack' | 'multiplier' | 'board';
+
 export interface Obstacle {
   id: number;
   kind: ObstacleKind;
   lane: Lane;
-  z: number; // front edge (closest to player)
+  z: number;
   length: number;
   speed: number;
   color: string;
@@ -25,7 +27,17 @@ export interface Obstacle {
 export interface Coin {
   id: number;
   lane: Lane;
-  xOffset: number;
+  x: number;
+  y: number;
+  z: number;
+  collected: boolean;
+  magnetized: boolean;
+}
+
+export interface PowerUpItem {
+  id: number;
+  kind: PowerUpKind;
+  lane: Lane;
   y: number;
   z: number;
   collected: boolean;
@@ -57,6 +69,8 @@ export interface PlayerState {
   jumpBuffer: number;
   coyoteTimer: number;
   stumbleTimer: number;
+  invulnTimer: number;
+  shieldPulse: number;
   runCycle: number;
   squash: number;
 }
@@ -70,6 +84,10 @@ export interface CameraState {
   fovBoost: number;
 }
 
+export interface GameEvent {
+  type: 'lane' | 'jump' | 'roll' | 'coin' | 'powerup' | 'board' | 'shield' | 'crash';
+}
+
 export interface HudSnapshot {
   phase: GamePhase;
   score: number;
@@ -77,10 +95,18 @@ export interface HudSnapshot {
   coins: number;
   bestScore: number;
   kmh: number;
+  multiplier: number;
   warpEnergy: number;
   warpActive: boolean;
+  magnetTimer: number;
+  jetpackTimer: number;
+  multiplierTimer: number;
+  boardTimer: number;
+  boards: number;
+  immortal: boolean;
   cameraMode: CameraMode;
   stumbling: boolean;
+  shieldBannerTimer: number;
   isNewBest: boolean;
   crashReason: string;
 }
@@ -97,11 +123,20 @@ export interface WorldState {
   nextEntityId: number;
   warpEnergy: number;
   warpActive: boolean;
+  magnetTimer: number;
+  jetpackTimer: number;
+  multiplierTimer: number;
+  boardTimer: number;
+  boards: number;
+  immortal: boolean;
+  shieldBannerTimer: number;
   isNewBest: boolean;
   crashReason: string;
   player: PlayerState;
   camera: CameraState;
   obstacles: Obstacle[];
   coinItems: Coin[];
+  powerUps: PowerUpItem[];
   particles: Particle[];
+  events: GameEvent[];
 }

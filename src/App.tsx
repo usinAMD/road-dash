@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { soundSynth } from './game/audio';
 import {
+  activateHoverboard,
   createWorld,
   cycleCameraMode,
   stepWorld,
   switchLane,
   toHudSnapshot,
+  toggleImmortal,
   toggleWarp,
   triggerJump,
   triggerRoll,
@@ -21,17 +24,19 @@ const CAMERA_LABELS: Record<CameraMode, string> = {
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<RoadDashScene | null>(null);
-  const worldRef = useRef(createWorld('ready', 'chase'));
+  const worldRef = useRef(createWorld('ready', 'chase', true));
   const pausedRef = useRef(false);
   const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [hud, setHud] = useState<HudSnapshot>(() => toHudSnapshot(worldRef.current));
 
   const startOrRestart = useCallback(() => {
-    const camMode = worldRef.current.camera.mode;
+    const { mode } = worldRef.current.camera;
+    const { immortal } = worldRef.current;
     pausedRef.current = false;
     setPaused(false);
-    worldRef.current = createWorld('playing', camMode);
+    worldRef.current = createWorld('playing', mode, immortal);
     setHud(toHudSnapshot(worldRef.current));
   }, []);
 
@@ -52,6 +57,23 @@ export default function App() {
     setHud(toHudSnapshot(worldRef.current));
   }, []);
 
+  const handleToggleImmortal = useCallback(() => {
+    toggleImmortal(worldRef.current);
+    setHud(toHudSnapshot(worldRef.current));
+  }, []);
+
+  const handleDeployBoard = useCallback(() => {
+    if (pausedRef.current) return;
+    activateHoverboard(worldRef.current);
+    setHud(toHudSnapshot(worldRef.current));
+  }, []);
+
+  const handleToggleMute = useCallback(() => {
+    const next = !soundSynth.isMuted();
+    soundSynth.setMuted(next);
+    setMuted(next);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const world = worldRef.current;
@@ -59,6 +81,18 @@ export default function App() {
       if (e.code === 'KeyV') {
         e.preventDefault();
         handleCycleCamera();
+        return;
+      }
+
+      if (e.code === 'KeyI') {
+        e.preventDefault();
+        handleToggleImmortal();
+        return;
+      }
+
+      if (e.code === 'KeyM') {
+        e.preventDefault();
+        handleToggleMute();
         return;
       }
 
@@ -101,12 +135,23 @@ export default function App() {
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {
         e.preventDefault();
         handleToggleWarp();
+      } else if (e.code === 'KeyB') {
+        e.preventDefault();
+        handleDeployBoard();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleCycleCamera, handleToggleWarp, startOrRestart, togglePause]);
+  }, [
+    handleCycleCamera,
+    handleDeployBoard,
+    handleToggleImmortal,
+    handleToggleMute,
+    handleToggleWarp,
+    startOrRestart,
+    togglePause,
+  ]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -135,6 +180,19 @@ export default function App() {
         stepWorld(world, dt);
       }
       scene3d.render(world, pausedRef.current ? 0 : dt);
+
+      // Flush audio events
+      while (world.events.length > 0) {
+        const ev = world.events.shift()!;
+        if (ev.type === 'lane') soundSynth.playLane();
+        else if (ev.type === 'jump') soundSynth.playJump();
+        else if (ev.type === 'roll') soundSynth.playRoll();
+        else if (ev.type === 'coin') soundSynth.playCoin();
+        else if (ev.type === 'powerup') soundSynth.playPowerUp();
+        else if (ev.type === 'board') soundSynth.playBoard();
+        else if (ev.type === 'shield') soundSynth.playShield();
+        else if (ev.type === 'crash') soundSynth.playCrash();
+      }
 
       hudTick += dt;
       if (hudTick >= 0.08 || world.phase !== prevPhase) {
@@ -191,30 +249,51 @@ export default function App() {
             <span className="cell-label">Score</span>
             <span className="cell-value">{hud.score}</span>
           </div>
+          <div className="telemetry-cell accent-purple">
+            <span className="cell-label">Mult</span>
+            <span className="cell-value">{hud.multiplier}x</span>
+          </div>
           <div className="telemetry-cell">
             <span className="cell-label">Dist</span>
             <span className="cell-value">{hud.distance}m</span>
           </div>
           <div className="telemetry-cell accent-amber">
-            <span className="cell-label">Credits</span>
+            <span className="cell-label">Coins</span>
             <span className="cell-value">{hud.coins}</span>
           </div>
         </div>
 
-        <button
-          type="button"
-          className={`warp-panel ${hud.warpActive ? 'active' : ''}`}
-          onClick={handleToggleWarp}
-          title="Toggle 4D Chrono-Shift (Shift / E)"
-        >
-          <div className="warp-header">
-            <span>4D Chrono-Shift [Shift]</span>
-            <strong>{hud.warpActive ? 'ACTIVE' : `${hud.warpEnergy}%`}</strong>
+        <div className="hud-center">
+          <button
+            type="button"
+            className={`warp-panel ${hud.warpActive ? 'active' : ''}`}
+            onClick={handleToggleWarp}
+            title="Toggle 4D Chrono-Shift (Shift / E)"
+          >
+            <div className="warp-header">
+              <span>4D Chrono-Shift [Shift]</span>
+              <strong>{hud.warpActive ? 'ACTIVE' : `${hud.warpEnergy}%`}</strong>
+            </div>
+            <div className="warp-track">
+              <div className="warp-fill" style={{ width: `${hud.warpEnergy}%` }} />
+            </div>
+          </button>
+
+          <div className="powerup-row">
+            {hud.magnetTimer > 0 && (
+              <span className="pu-chip pu-magnet">Magnet {hud.magnetTimer.toFixed(1)}s</span>
+            )}
+            {hud.jetpackTimer > 0 && (
+              <span className="pu-chip pu-jetpack">Jetpack {hud.jetpackTimer.toFixed(1)}s</span>
+            )}
+            {hud.multiplierTimer > 0 && (
+              <span className="pu-chip pu-mult">2x Boost {hud.multiplierTimer.toFixed(1)}s</span>
+            )}
+            {hud.boardTimer > 0 && (
+              <span className="pu-chip pu-board">Board {hud.boardTimer.toFixed(1)}s</span>
+            )}
           </div>
-          <div className="warp-track">
-            <div className="warp-fill" style={{ width: `${hud.warpEnergy}%` }} />
-          </div>
-        </button>
+        </div>
 
         <div className="hud-group">
           <div className="telemetry-cell accent-cyan">
@@ -227,11 +306,37 @@ export default function App() {
           </div>
           <button
             type="button"
+            className={`hud-btn ${hud.immortal ? 'immortal-on' : ''}`}
+            onClick={handleToggleImmortal}
+            title="Toggle Temporary Immortality (I)"
+          >
+            Immortal: {hud.immortal ? 'ON' : 'OFF'}
+          </button>
+          {hud.phase === 'playing' && (
+            <button
+              type="button"
+              className={`hud-btn ${hud.boards > 0 ? 'board-ready' : ''}`}
+              onClick={handleDeployBoard}
+              title="Deploy Hoverboard (B)"
+            >
+              Board [{hud.boards}]
+            </button>
+          )}
+          <button
+            type="button"
             className="hud-btn"
             onClick={handleCycleCamera}
             title="Switch Camera Angle (V)"
           >
             Cam: {CAMERA_LABELS[hud.cameraMode]}
+          </button>
+          <button
+            type="button"
+            className="hud-btn"
+            onClick={handleToggleMute}
+            title="Toggle Audio (M)"
+          >
+            {muted ? 'Muted' : 'Audio'}
           </button>
           {hud.phase === 'playing' && (
             <button
@@ -246,19 +351,26 @@ export default function App() {
         </div>
       </div>
 
-      {hud.phase === 'playing' && !paused && hud.stumbling && (
-        <div className="alert-banner">Side Impact Warning — Stabilizing</div>
+      {hud.phase === 'playing' && !paused && hud.shieldBannerTimer > 0 && (
+        <div className="alert-banner">
+          {hud.immortal ? 'Immortal Shield Absorbed Impact' : 'Hoverboard Shield Triggered'}
+        </div>
+      )}
+
+      {hud.phase === 'playing' && !paused && hud.shieldBannerTimer <= 0 && hud.stumbling && (
+        <div className="alert-banner warn">Side Impact Warning — Stabilizing</div>
       )}
 
       {hud.phase === 'ready' && (
         <div className="overlay">
           <div className="panel">
-            <div className="panel-eyebrow">3D / 4D Expressway Runner</div>
+            <div className="panel-eyebrow">3D / 4D Metro Expressway Runner</div>
             <h1>Road Dash</h1>
             <p className="panel-desc">
-              Navigate the three-lane metro expressway in real-time 3D. Ride steel
-              ramps onto transit roofs, vault road barriers, duck gantries, and
-              engage 4D Chrono-Shift to bend speed through tight corridors.
+              Sprint through three-lane metro traffic with articulated physics,
+              custom GLSL lighting &amp; shaders, Hoverboards, Magnet, Jetpack,
+              2x Multiplier, and 4D Chrono-Shift. Temporary Immortality starts
+              ON so you can inspect every mechanic freely.
             </p>
             <div className="btn-row">
               <button type="button" className="btn-primary" onClick={startOrRestart}>
@@ -274,24 +386,24 @@ export default function App() {
                 <kbd>A / D / Arrows</kbd>
               </div>
               <div className="key-item">
-                <span>Jump</span>
-                <kbd>W / Space</kbd>
+                <span>Jump / Roll</span>
+                <kbd>W / S / Space</kbd>
               </div>
               <div className="key-item">
-                <span>Roll / Drop</span>
-                <kbd>S / Down</kbd>
+                <span>Hoverboard</span>
+                <kbd>B</kbd>
               </div>
               <div className="key-item">
                 <span>4D Time-Warp</span>
                 <kbd>Shift / E</kbd>
               </div>
               <div className="key-item">
-                <span>Camera Angle</span>
-                <kbd>V</kbd>
+                <span>Immortal Mode</span>
+                <kbd>I</kbd>
               </div>
               <div className="key-item">
-                <span>Pause</span>
-                <kbd>P / Esc</kbd>
+                <span>Camera / Mute</span>
+                <kbd>V / M</kbd>
               </div>
             </div>
           </div>
@@ -304,7 +416,7 @@ export default function App() {
             <div className="panel-eyebrow">Simulation Paused</div>
             <h1>Hold Position</h1>
             <p className="panel-desc">
-              Current telemetry locked at {hud.distance}m and {hud.kmh} km/h.
+              Telemetry locked at {hud.distance}m, {hud.kmh} km/h, {hud.coins} coins.
             </p>
             <div className="btn-row">
               <button type="button" className="btn-primary" onClick={togglePause}>
@@ -335,7 +447,7 @@ export default function App() {
                 <strong>{hud.distance}m</strong>
               </div>
               <div className="debrief-cell">
-                <span>Credits</span>
+                <span>Coins</span>
                 <strong>{hud.coins}</strong>
               </div>
               <div className="debrief-cell">
